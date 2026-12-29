@@ -1,0 +1,114 @@
+"""Local Apple Music taste model. Reads exported playlist XML, never audio."""
+import os, tempfile, argparse, collections, datetime as dt, json, math, plistlib
+from pathlib import Path
+
+def load(path):
+    with open(path,'rb') as f:
+        tracks=plistlib.load(f)['Tracks'].values()
+    return {t['Persistent ID']:t for t in tracks}
+
+def weight(t,now,favorite=False):
+    played=t.get('Play Count',0)
+    skips=t.get('Skip Count',0)
+    last=t.get('Play Date UTC')
+    fresh=2**(-max(0,(now-last).total_seconds()/86400)/30) if last else 0
+    # Last play receives the recency boost, not the whole lifetime count.
+    repeat=min(2,math.log2(1+played)/3)
+    penalty=0.35*skips/(skips+played+5)
+    return (1+repeat+2*fresh)*(1-penalty)+2*favorite
+
+def profile(lists,now):
+    seen=set()
+    result={}
+    favorites=lists.get('favorites',{})
+    for label in ('中文','外语'):
+        tracks=lists[label]
+        if seen.intersection(tracks): raise ValueError('两组有重复曲目，请核实语言归类')
+        seen.update(tracks)
+        artists,genres=collections.Counter(),collections.Counter()
+        recent=0
+        for key,t in tracks.items():
+            w=weight(t,now,key in favorites)
+            if t.get('Artist'): artists[t['Artist']]+=w
+            if t.get('Genre'): genres[t['Genre']]+=w
+            last=t.get('Play Date UTC')
+            if last and dt.timedelta(0)<=now-last<=dt.timedelta(days=30): recent+=1
+        def shares(c):
+            return {k:round(v/sum(c.values()),6) for k,v in c.most_common()}
+        result[label]=dict(count=len(tracks),recent=recent,artists=shares(artists),genres=shares(genres))
+    return result
+
+def select(model, pool, known, blocked, hot=3):
+    """Candidates: id, artist, genre, language, optional hot_rank (1=best), aliases."""
+    if not 0<=hot<=10: raise ValueError('hot must be 0..10')
+    def score(c):
+        p=model[c['language']]
+        def norm(group,key):
+            d=p[group]
+            return d.get(key,0)/(max(d.values(),default=0) or 1)
+        return .55*max(norm('artists',a) for a in [c['artist']]+c.get('aliases',[]))+.45*norm('genres',c['genre'])
+    selected=[]
+    ids=set(blocked)
+    names=set(known)
+    artists=collections.Counter()
+    recordings=set()
+    def pick(items,n,kind):
+        for cap in (1,2):
+            n=take(items,n,kind,cap)
+    def take(items,n,kind,cap):
+        for c in items:
+            if not n: break
+            key=recording(c)
+            if (c.get('isrc') and c['isrc'] in recordings) or c['id'] in ids or key in names or any(recording(dict(c,artist=a)) in names for a in c.get('aliases',[])) or artists[c['artist']]>=cap: continue
+            recordings.add(c.get('isrc')); ids.add(c['id']); names.add(key); artists[c['artist']]+=1
+            selected.append(dict(c,source=kind,score=round(score(c),4)))
+            n-=1
+        return n
+    pick(sorted((c for c in pool if c.get('hot_rank',0)>0),key=lambda c:c['hot_rank']),hot,'热门')
+    pick(sorted((c for c in pool if score(c)>0 and not c.get("hot_rank")),key=score,reverse=True),10-hot,'口味')
+    return selected
+
+def recording(c):
+    return tuple(' '.join(c[k].casefold().split()) for k in ('artist','title'))
+
+def save_history(path,history,picks,today):
+    rows=[c for c in history if (today-dt.date.fromisoformat(c['date'])).days<30]
+    rows.extend(dict(c,date=today.isoformat()) for c in picks)
+    with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False) as f:
+        json.dump(rows,f,ensure_ascii=False,indent=2)
+    os.replace(f.name,path)
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser()
+    ap.add_argument('zh');ap.add_argument('other')
+    ap.add_argument('--verified',help='JSON array of actual Apple Music song IDs read back after update')
+    ap.add_argument('--favorites');ap.add_argument('--pool')
+    ap.add_argument('--hot',type=int,default=3,choices=range(11))
+    ap.add_argument('--history',help='JSON list of verified additions: id, date (YYYY-MM-DD)')
+    a=ap.parse_args()
+    now=dt.datetime.utcnow()
+    today=dt.date.today()
+    lists={'中文':load(a.zh),'外语':load(a.other)}
+    if a.favorites: lists['favorites']=load(a.favorites)
+    model=profile(lists,now)
+    output={'as_of_utc':now.isoformat(),'profile':model}
+    if a.pool:
+        history=json.loads(Path(a.history).read_text()) if a.history else []
+        blocked={c['id'] for c in history if (today-dt.date.fromisoformat(c['date'])).days<30}
+        known={recording(dict(artist=t.get('Artist',''),title=t.get('Name',''))) for group in lists.values() for t in group.values()}
+        known.update(recording(c) for c in history if c["id"] in blocked and "title" in c and "artist" in c)
+        pool=json.loads(Path(a.pool).read_text())
+        for c in pool:
+            if not isinstance(c['id'],str) or not c['id'].isdigit(): ap.error('use string catalog IDs')
+        prior=[c for c in history if c['date']==today.isoformat()]
+        codes={c.get('isrc') for c in history if c['id'] in blocked and c.get('isrc')}
+        picks=prior or select(model,[c for c in pool if c.get('isrc') not in codes],known,blocked,a.hot)
+        output['picks']=picks
+        output['ready']=len(picks)==10 and sum(c['source']=='热门' for c in picks)==a.hot
+        if a.verified:
+            actual=json.loads(Path(a.verified).read_text())
+            if not a.history or not output['ready'] or sorted(actual)!=sorted(c['id'] for c in picks):
+                ap.error('readback differs or history missing; no history written')
+            if not prior:
+                save_history(Path(a.history),history,picks,today)
+    print(json.dumps(output,ensure_ascii=False,indent=2))
