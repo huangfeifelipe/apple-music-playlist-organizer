@@ -1,0 +1,4 @@
+interface:
+  display_name: "apple music歌单整理"
+  short_description: "整理 Apple Music 喜爱歌曲，分类去重并按需清理喜爱标记"
+  default_prompt: "使用 $apple-music-playlist-organizer 将喜爱歌曲按「中文」「外语」分类去重，保留喜爱并核对结果。"
