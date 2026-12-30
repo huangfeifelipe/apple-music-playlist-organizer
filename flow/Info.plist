@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Flow</string>
+<key>CFBundleDisplayName</key><string>Flow 唱片架</string>
+<key>CFBundleExecutable</key><string>Flow</string>
+<key>CFBundleIdentifier</key><string>local.flow.music-controller</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>22</string>
+<key>CFBundleShortVersionString</key><string>0.3.7</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSAudioCaptureUsageDescription</key><string>仅在开启实时鼓点的 DJ 视图里分析「音乐」App 的低频强度。音频不会保存或上传。</string>
+<key>NSAppleEventsUsageDescription</key><string>读取歌单、原专辑封面、可用歌词和播放状态，按你的点击控制「音乐」App 播放。不上传数据，不改资料库。</string>
+</dict></plist>
