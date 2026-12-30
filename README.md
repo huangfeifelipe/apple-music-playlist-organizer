@@ -12,7 +12,7 @@
 
 ## 每天也能换歌了
 
-[开启「每日推荐」](DAILY.md) · 每天 00:01，7 首按自己的听歌口味选，3 首来自热门榜单。每首歌 30 天内不重复推荐。日推独立启用，不改星标。
+[开启「每日推荐」](DAILY.md) · 每天 00:15，14 首按自己的听歌口味选，6 首来自热门榜单。每首歌 30 天内不重复推荐。日推独立启用，不改星标。
 
 ## 为什么做这个
 
@@ -26,7 +26,7 @@ Apple Music 的日推总是猜不中我的口味。出国读书后，朋友发�
 
 | 歌单 | 每周发生的变化 |
 | --- | --- |
-| 🎧 **每周热门** | 换上约 20 首热门歌曲，优先选近期上升、多个榜单都出现的原版。 |
+| 🎧 **每周热门** | 换上20 首热门歌曲，优先选近期上升、多个榜单都出现的原版。 |
 | 🀄 **中文** | 追加含中文演唱的喜爱歌曲，包括粤语和中外语混唱。 |
 | 🌍 **外语** | 追加其他语种的喜爱歌曲，纯伴奏也放在这里。 |
 
@@ -75,7 +75,7 @@ git clone https://github.com/huangfeifelipe/apple-music-playlist-organizer.git ~
 
 Apple Music’s daily picks rarely hit the spot for me. Studying abroad, I sometimes couldn’t play songs friends shared from QQ Music or NetEase Cloud Music because of regional restrictions. I wanted to keep listening in lossless audio on Apple Music while following what’s trending back home in China.
 
-Every Monday, two local Codex tasks refresh **每周热门** with about 20 tracks from Douyin (mainland China), QQ Music and NetEase Cloud Music. International TikTok charts are not included. The organizer matches recordings available in your Apple Music region. It never transfers audio between services.
+Every Monday, two local Codex tasks refresh **每周热门** with 20 tracks from Douyin (mainland China), QQ Music and NetEase Cloud Music. International TikTok charts are not included. The organizer matches recordings available in your Apple Music region. It never transfers audio between services.
 
 **Tap ★ in Apple Music to save a song for sorting.** The weekly task checks all Favorite Songs. Tracks with Chinese vocals, including Cantonese and mixed-language songs, go to **中文**. Other languages and instrumentals go to **外语**. Once the same recording is verified in its destination, the task removes its Favorite flag. Unverified tracks stay favorited. To keep every star, change the weekly prompt before enabling it.
 
