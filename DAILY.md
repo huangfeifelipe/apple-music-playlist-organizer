@@ -12,7 +12,7 @@
 
 1. 核实账号和目标唯一，先记录歌单原曲和编号。若当天已完成，核对后结束。周一如有周更在使用音乐应用，先等它完成。无人值守时设备需可用，登录失效就暂停。
 2. Mac 音乐中选择「中文」和「外语」，分别用文件 → 资料库 → 导出播放列表，格式选 XML。导出到私有目录的临时文件，核对非空和曲数后更新 zh.xml、other.xml。不要把「每日推荐」和「每周热门」当成喜好。不能刷新时可用最近一次完整快照，注明日期。若有喜爱歌曲，也可临时导出并加 --favorites favorites.xml，对已归类的同编号曲目加权。无可用画像时不写入。
-3. 在私有目录首次创建内容为 [] 的 history.json，之后禁止清零。每天重新准备 pool.json，先查当周抖音、QQ音乐及网易云公开榜单，记录来源和日期，QQ 无需登录。另根据画像中的歌手、相近歌手和曲风，在对应地区 Apple Music 曲库搜索尚未收藏的录音。优先原版，核对标题译名、歌手、时长、录音编号和可播放性，避免跨语言重复及过度集中。榜单候选标记正整数 hot_rank，其余省略。尽量覆盖中外语，候选不足就继续搜索。
+3. 首次在私有目录创建内容为 [] 的 history.json，之后保留。按 [每日素材及画像](EXPLORE.md) 准备 pool.json，运行 listening.py 生成 memory.json。只有热歌榜候选标记正整数 hot_rank，新歌、飙升等口味候选不标。回听候选须附 ISRC 和 revisit=true。使用画像时不叠加 --favorites。
 4. pool.json 为数组，每首歌如下。id 是 Apple Music 歌曲编号字符串，language 只能填中文或外语。可附加 aliases 歌手别名数组、isrc 录音编号和 hot_rank。不要编造缺失的编号。
 
 ```json
@@ -22,7 +22,7 @@
 5. 在私有目录运行以下命令，替换脚本位置。不加 --pool 和 --history 时只输出画像。输出文件也必须留在私人目录。
 
 ```sh
-python3 /path/to/scripts/taste.py zh.xml other.xml --pool pool.json --history history.json --hot 6 > run.json
+python3 /path/to/scripts/taste.py zh.xml other.xml --pool pool.json --history history.json --memory memory.json --hot 6 > run.json
 ```
 
 6. 只有 ready 为真，且 picks 正好 14 首口味和 6 首热门时才写入。先用播放列表链接核实目标，逐首加入缺少的曲目，保留已在列表的目标曲。确认全部到位后才从该列表移除本次快照里多余的旧曲。不得从资料库删除。遇到不明变更或中断先重读，不盲目重试，不重复建单。
@@ -30,6 +30,6 @@ python3 /path/to/scripts/taste.py zh.xml other.xml --pool pool.json --history hi
 
 ## 排序逻辑
 
-按各语言组分别统计。播放次数对数加权并封顶，最后一次播放的加分每 30 天减半，跳过最多折减 35%。口味分由艺人 55% 与曲风 45% 组成。先选热门，再从非榜单候选选口味。先尽量不重复艺人，每位最多两首。通过编号、可用的 ISRC、歌手和标题去重。缺失记录不代表不喜欢，最近播放时间不能还原完整收听历史。
+使用 --memory 时，先按画像积分减榜单名次排序选热门，再按画像积分选口味。每位艺人最多两首，按歌曲编号、录音编号及歌手曲名去重。未提供画像时使用简化的艺人和曲风匹配。缺失行为不视为不喜欢。
 
 测试命令为 `python3 -m unittest discover -s scripts`。比例可用 --hot 0 到 20 修改，修改时同步调整定时任务的数量要求。

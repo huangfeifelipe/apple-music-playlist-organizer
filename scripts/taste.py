@@ -46,7 +46,9 @@ def select(model, pool, known, blocked, hot=6, prior=()):
         def norm(group,key):
             d=p[group]
             return d.get(key,0)/(max(d.values(),default=0) or 1)
-        return .55*max(norm('artists',a) for a in [c['artist']]+c.get('aliases',[]))+.45*norm('genres',c['genre'])
+        if 'preference_points' in c:
+            return c['preference_points']
+        return 55*max(norm('artists',a) for a in [c['artist']]+c.get('aliases',[]))+45*norm('genres',c['genre'])
     selected=list(prior)
     ids=set(blocked)
     names=set(known)
@@ -58,20 +60,24 @@ def select(model, pool, known, blocked, hot=6, prior=()):
         artists[c['artist']]+=1
         if c.get('isrc'): recordings.add(c['isrc'])
     def pick(items,n,kind):
-        n=max(0,n-sum(c['source']==kind for c in prior))
+        n=max(0,n-sum(c['source']==kind for c in selected))
         for cap in (1,2):
             n=take(items,n,kind,cap)
     def take(items,n,kind,cap):
         for c in items:
             if not n: break
             key=recording(c)
-            if (c.get('isrc') and c['isrc'] in recordings) or c['id'] in ids or key in names or any(recording(dict(c,artist=a)) in names for a in c.get('aliases',[])) or artists[c['artist']]>=cap: continue
+            familiar = key in names or any(recording(dict(c,artist=a)) in names for a in c.get('aliases',[]))
+            if familiar and not c.get('revisit'): continue
+            if (c.get('isrc') and c['isrc'] in recordings) or c['id'] in ids or artists[c['artist']]>=cap: continue
             recordings.add(c.get('isrc')); ids.add(c['id']); names.add(key); artists[c['artist']]+=1
             selected.append(dict(c,source=kind,score=round(score(c),4)))
             n-=1
         return n
-    pick(sorted((c for c in pool if c.get('hot_rank',0)>0),key=lambda c:c['hot_rank']),hot,'热门')
-    pick(sorted((c for c in pool if score(c)>0 and not c.get("hot_rank")),key=score,reverse=True),20-hot,'口味')
+    pick(sorted((c for c in pool if c.get('hot_rank',0)>0),key=lambda c:c['hot_rank']-c.get('preference_points',0)),hot,'热门')
+    if sum(c["source"]=="口味" for c in selected)<20-hot and not any(c.get('revisit') for c in prior) and len(selected)<20:
+        take(sorted((c for c in pool if c.get('revisit') and score(c)>0),key=score,reverse=True),1,'口味',1)
+    pick(sorted((c for c in pool if score(c)>0 and not c.get("hot_rank") and not c.get('revisit')),key=score,reverse=True),20-hot,'口味')
     return selected
 
 def recording(c):
@@ -87,6 +93,7 @@ def save_history(path,history,picks,today):
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('zh');ap.add_argument('other')
+    ap.add_argument('--memory')
     ap.add_argument('--verified',help='JSON array of actual Apple Music song IDs read back after update')
     ap.add_argument('--favorites');ap.add_argument('--pool')
     ap.add_argument('--hot',type=int,default=6,choices=range(21))
@@ -95,7 +102,7 @@ if __name__=='__main__':
     now=dt.datetime.utcnow()
     today=dt.date.today()
     lists={'中文':load(a.zh),'外语':load(a.other)}
-    if a.favorites: lists['favorites']=load(a.favorites)
+    if a.favorites and not a.memory: lists['favorites']=load(a.favorites)
     model=profile(lists,now)
     output={'as_of_utc':now.isoformat(),'profile':model}
     if a.pool:
@@ -104,6 +111,12 @@ if __name__=='__main__':
         known={recording(dict(artist=t.get('Artist',''),title=t.get('Name',''))) for group in lists.values() for t in group.values()}
         known.update(recording(c) for c in history if c["id"] in blocked and "title" in c and "artist" in c)
         pool=json.loads(Path(a.pool).read_text())
+        from listening import enrich
+        if a.memory:
+            past={recording(c) for c in history if 'artist' in c and 'title' in c}
+            pool=[c for c in enrich(pool,a.memory,True) if not c.get('revisit') or recording(c) not in past]
+        else:
+            pool=[c for c in pool if not c.get('revisit')]
         for c in pool:
             if not isinstance(c['id'],str) or not c['id'].isdigit(): ap.error('use string catalog IDs')
         prior=[c for c in history if c['date']==today.isoformat()]
