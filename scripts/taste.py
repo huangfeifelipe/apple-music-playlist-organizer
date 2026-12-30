@@ -38,21 +38,27 @@ def profile(lists,now):
         result[label]=dict(count=len(tracks),recent=recent,artists=shares(artists),genres=shares(genres))
     return result
 
-def select(model, pool, known, blocked, hot=3):
+def select(model, pool, known, blocked, hot=6, prior=()):
     """Candidates: id, artist, genre, language, optional hot_rank (1=best), aliases."""
-    if not 0<=hot<=10: raise ValueError('hot must be 0..10')
+    if not 0<=hot<=20: raise ValueError('hot must be 0..20')
     def score(c):
         p=model[c['language']]
         def norm(group,key):
             d=p[group]
             return d.get(key,0)/(max(d.values(),default=0) or 1)
         return .55*max(norm('artists',a) for a in [c['artist']]+c.get('aliases',[]))+.45*norm('genres',c['genre'])
-    selected=[]
+    selected=list(prior)
     ids=set(blocked)
     names=set(known)
     artists=collections.Counter()
     recordings=set()
+    for c in prior:
+        ids.add(c['id'])
+        names.add(recording(c))
+        artists[c['artist']]+=1
+        if c.get('isrc'): recordings.add(c['isrc'])
     def pick(items,n,kind):
+        n=max(0,n-sum(c['source']==kind for c in prior))
         for cap in (1,2):
             n=take(items,n,kind,cap)
     def take(items,n,kind,cap):
@@ -65,14 +71,14 @@ def select(model, pool, known, blocked, hot=3):
             n-=1
         return n
     pick(sorted((c for c in pool if c.get('hot_rank',0)>0),key=lambda c:c['hot_rank']),hot,'热门')
-    pick(sorted((c for c in pool if score(c)>0 and not c.get("hot_rank")),key=score,reverse=True),10-hot,'口味')
+    pick(sorted((c for c in pool if score(c)>0 and not c.get("hot_rank")),key=score,reverse=True),20-hot,'口味')
     return selected
 
 def recording(c):
     return tuple(' '.join(c[k].casefold().split()) for k in ('artist','title'))
 
 def save_history(path,history,picks,today):
-    rows=[c for c in history if (today-dt.date.fromisoformat(c['date'])).days<30]
+    rows=[c for c in history if 0<(today-dt.date.fromisoformat(c['date'])).days<30]
     rows.extend(dict(c,date=today.isoformat()) for c in picks)
     with tempfile.NamedTemporaryFile('w',dir=path.parent,delete=False) as f:
         json.dump(rows,f,ensure_ascii=False,indent=2)
@@ -83,7 +89,7 @@ if __name__=='__main__':
     ap.add_argument('zh');ap.add_argument('other')
     ap.add_argument('--verified',help='JSON array of actual Apple Music song IDs read back after update')
     ap.add_argument('--favorites');ap.add_argument('--pool')
-    ap.add_argument('--hot',type=int,default=3,choices=range(11))
+    ap.add_argument('--hot',type=int,default=6,choices=range(21))
     ap.add_argument('--history',help='JSON list of verified additions: id, date (YYYY-MM-DD)')
     a=ap.parse_args()
     now=dt.datetime.utcnow()
@@ -102,13 +108,13 @@ if __name__=='__main__':
             if not isinstance(c['id'],str) or not c['id'].isdigit(): ap.error('use string catalog IDs')
         prior=[c for c in history if c['date']==today.isoformat()]
         codes={c.get('isrc') for c in history if c['id'] in blocked and c.get('isrc')}
-        picks=prior or select(model,[c for c in pool if c.get('isrc') not in codes],known,blocked,a.hot)
+        picks=select(model,[c for c in pool if c.get('isrc') not in codes],known,blocked,a.hot,prior)
         output['picks']=picks
-        output['ready']=len(picks)==10 and sum(c['source']=='热门' for c in picks)==a.hot
+        output['ready']=len(picks)==20 and len({c["id"] for c in picks})==20 and sum(c['source']=='热门' for c in picks)==a.hot
         if a.verified:
             actual=json.loads(Path(a.verified).read_text())
             if not a.history or not output['ready'] or sorted(actual)!=sorted(c['id'] for c in picks):
                 ap.error('readback differs or history missing; no history written')
-            if not prior:
+            if len(prior)<20:
                 save_history(Path(a.history),history,picks,today)
     print(json.dumps(output,ensure_ascii=False,indent=2))
