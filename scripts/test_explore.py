@@ -12,4 +12,5 @@ class Discovery(unittest.TestCase):
             self.assertEqual(run(events=[dict(kind=kind,artist='C')])[0]['id'],'2')
         self.assertEqual(run(events=[dict(kind='share',traits=['soft'])])[0]['id'],'2')
         self.assertEqual(len(run([dict(Artist='C',Genre='Pop',Name='X',**{'Play Count':8})],history=[a])),1)
-        self.assertEqual(run([dict(Artist='A',Name='One')]),[])
+        self.assertEqual(run([dict(Artist='A',Name='One')])[0]['id'],'1')
+        self.assertFalse(run([dict(Artist='A',Name='One')],history=[a]))

@@ -82,7 +82,8 @@ class Listening(unittest.TestCase):
             json.dump(m,f)
             f.flush()
             pool=enrich([dict(c,isrc=c['id']) for c in self.pool[:3]],f.name)
-        self.assertEqual([c['preference_points'] for c in pool],[15,-25,35])
+        self.assertEqual([c['preference_points'] for c in pool],[16,-24,36])  # +1 matching language
+        self.assertEqual(pool[2]['preference_points']-pool[0]['preference_points'],20)
         picks=select(profile(self.groups,self.now),pool,set(),set(),hot=2)
         self.assertEqual([c['id'] for c in picks],['2','0'])
         tracks=list(self.groups['中文'].values())

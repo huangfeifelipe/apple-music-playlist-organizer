@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎧 每周热门 · Apple Music 歌单整理
+# 🎧 本周热歌 · Apple Music 歌单整理
 
 **在海外，也想跟上国内大家最近在听的歌。**
 
@@ -10,13 +10,15 @@
 
 </div>
 
-## 每天也能换歌了
+## 场景歌单与每日推荐
 
-[开启「每日推荐」](DAILY.md) · 每天 00:15，14 首按自己的听歌口味选，6 首来自热门榜单。每首歌 30 天内不重复推荐。日推独立启用，不改星标。
+晚八点 · 伤感 R&B、自习室 · 白噪音、力量训练、一路有歌。按本地日历刷新，同一首歌可以出现在不同歌单中。旧版用户请先核对链接并在原单改名，同步修改已有定时任务。
 
-[耳朵探新 · Discovery](EXPLORE.md) · 每天 00:45 复用同一批三平台素材，结合相似歌手、曲风和个人积分，最多选 20 首。需在本机单独设定定时任务。
+[开启「每日推荐」](DAILY.md) · 每天 00:15，14 首按自己的听歌口味选，6 首来自热门榜单。本单 30 天内不重复推荐。日推独立启用，不改星标。
 
-**v1.5.0 · Steps 1–4** · [每日素材、听歌记忆及正负积分](EXPLORE.md)。行为数据只保存在本机。未接入完整播放或搜索历史的自动采集。
+[私人挖掘 · Discovery](EXPLORE.md) · 每天 00:45 复用同一批三平台素材，结合相似歌手、曲风和个人积分，最多选 20 首。需在本机单独设定定时任务。
+
+**v1.7.0** · [场景歌单、本地统计与年报](SCENES.md) · [十维标签](MUSIC_TAGS.md) · [每日素材、听歌记忆及正负积分](EXPLORE.md)。行为数据只保存在本机。未接入完整播放或搜索历史的自动采集。
 
 ## 为什么做这个
 
@@ -30,11 +32,11 @@ Apple Music 的日推总是猜不中我的口味。出国读书后，朋友发�
 
 | 歌单 | 每周发生的变化 |
 | --- | --- |
-| 🎧 **每周热门** | 换上20 首热门歌曲，优先选近期上升、多个榜单都出现的原版。 |
-| 🀄 **中文** | 追加含中文演唱的喜爱歌曲，包括粤语和中外语混唱。 |
-| 🌍 **外语** | 追加其他语种的喜爱歌曲，纯伴奏也放在这里。 |
+| 🎧 **本周热歌** | 换上 20 首热门歌曲，优先选近期上升、多个榜单都出现的原版。 |
+| 🀄 **中文收藏** | 追加含中文演唱的喜爱歌曲，包括粤语和中外语混唱。 |
+| 🌍 **外语收藏** | 追加其他语种的喜爱歌曲，纯伴奏也放在这里。 |
 
-比如，周三你在「每周热门」里听到一首中英混唱，点了 ★。下周一热门歌单换新后，这首歌仍会从「喜爱歌曲」归入「中文」，以后可以一直在那儿听。
+比如，周三你在「本周热歌」里听到一首中英混唱，点了 ★。下周一热门歌单换新后，这首歌仍会从「喜爱歌曲」归入「中文收藏」，以后可以一直在那儿听。
 
 > [!IMPORTANT]
 > **周更模板会检查全部「喜爱歌曲」**，包括你在其他歌单里点过星的歌。确认同一录音已在分类歌单后，才会撤销喜爱。无法核实的保留星标。想一直保留星标，请在启用前将周更提示词中的「撤销喜爱」改为「保留所有喜爱标记」。
@@ -55,18 +57,18 @@ Apple Music 的日推总是猜不中我的口味。出国读书后，朋友发�
 git clone https://github.com/huangfeifelipe/apple-music-playlist-organizer.git ~/.codex/skills/apple-music-playlist-organizer
 ```
 
-**2 · 先试一次**　在 Apple Music 准备好「每周热门」「中文」「外语」三个歌单，再把这句话发给 Codex。
+**2 · 先试一次**　在 Apple Music 准备好「本周热歌」「中文收藏」「外语收藏」三个歌单，再把这句话发给 Codex。
 
-> 使用 $apple-music-playlist-organizer 检查喜爱歌曲，列出建议加入「中文」和「外语」的曲目，不修改资料库。
+> 使用 $apple-music-playlist-organizer 检查喜爱歌曲，列出建议加入「中文收藏」和「外语收藏」的曲目，不修改资料库。
 
 **3 · 开启周更**　在 Codex 分别创建两个本地定时任务。复制下方模板的 `prompt` 内容，按设备当地时间设置每周重复。只安装歌单整理功能不会自动启用任务。
 
 | 每周一 | 任务模板 | 执行内容 |
 | --- | --- | --- |
-| 00:00 | [清空上周曲目](automations/cleanup.toml) | 仅移除「每周热门」里的上周曲目，保留歌单和资料库。 |
+| 00:00 | [清空上周曲目](automations/cleanup.toml) | 仅移除「本周热歌」里的上周曲目，保留歌单和资料库。 |
 | 00:01 | [更新热门与归类](automations/weekly.toml) | 查榜、匹配、添加、核对，再整理喜爱歌曲并生成简报。 |
 
-运行时需确保设备能执行任务、网络可用且音乐账号已登录。两项任务独立运行。如果清空后更新失败，「每周热门」可能暂时为空。可以单独重跑第二项，先核对已有曲目再补齐。
+运行时需确保设备能执行任务、网络可用且音乐账号已登录。两项任务独立运行。如果清空后更新失败，「本周热歌」可能暂时为空。可以单独重跑第二项，先核对已有曲目再补齐。
 
 ## 想让它更好用？
 
@@ -79,9 +81,9 @@ git clone https://github.com/huangfeifelipe/apple-music-playlist-organizer.git ~
 
 Apple Music’s daily picks rarely hit the spot for me. Studying abroad, I sometimes couldn’t play songs friends shared from QQ Music or NetEase Cloud Music because of regional restrictions. I wanted to keep listening in lossless audio on Apple Music while following what’s trending back home in China.
 
-Every Monday, two local Codex tasks refresh **每周热门** with 20 tracks from Douyin (mainland China), QQ Music and NetEase Cloud Music. International TikTok charts are not included. The organizer matches recordings available in your Apple Music region. It never transfers audio between services.
+Every Monday, two local Codex tasks refresh **本周热歌** with 20 tracks from Douyin (mainland China), QQ Music and NetEase Cloud Music. International TikTok charts are not included. The organizer matches recordings available in your Apple Music region. It never transfers audio between services.
 
-**Tap ★ in Apple Music to save a song for sorting.** The weekly task checks all Favorite Songs. Tracks with Chinese vocals, including Cantonese and mixed-language songs, go to **中文**. Other languages and instrumentals go to **外语**. Once the same recording is verified in its destination, the task removes its Favorite flag. Unverified tracks stay favorited. To keep every star, change the weekly prompt before enabling it.
+**Tap ★ in Apple Music to save a song for sorting.** The weekly task checks all Favorite Songs. Tracks with Chinese vocals, including Cantonese and mixed-language songs, go to **中文收藏**. Other languages and instrumentals go to **外语收藏**. Once the same recording is verified in its destination, the task removes its Favorite flag. Unverified tracks stay favorited. To keep every star, change the weekly prompt before enabling it.
 
 Run the install command above, restart Codex, sign in to Apple Music and prepare the three playlists. Schedule [cleanup](automations/cleanup.toml) for Mondays at 00:00 and [weekly refresh](automations/weekly.toml) at 00:01 local time in Codex. Keep the device available and signed in. If refresh fails after cleanup, rerun the second task. Starring this repository does not activate automation.
 

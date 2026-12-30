@@ -4,13 +4,13 @@ from pathlib import Path
 from collections import Counter
 from taste import load, recording, weight
 
-def discover(tracks, pool, history, events, now, limit=20):
+def discover(tracks, pool, history, events, now, limit=20, policy=None):
     artists, genres, traits = Counter(), Counter(), Counter()
     known = set()
     for t in tracks:
         w = weight(t, now)
         a = t.get('Artist','')
-        known.add(recording(dict(artist=a,title=t.get('Name',''))))
+        # Library membership is a preference, not a cross-playlist veto.
         if a: artists[a.casefold()] += w
         if t.get('Genre'): genres[t['Genre']] += w
         for tag in t.get('traits',[]): traits[tag] += w
@@ -41,13 +41,19 @@ def discover(tracks, pool, history, events, now, limit=20):
     codes = {c['isrc'] for c in history if c.get('isrc')}
     known.update(recording(c) for c in history if 'artist' in c and 'title' in c)
     used, picks = set(), []
-    for c in sorted(pool,key=rank,reverse=True):
+    ordered=sorted(pool,key=rank,reverse=True)
+    if policy is not None:
+        from discovery_policy import rerank
+        ordered=rerank([dict(c,score=rank(c)) for c in ordered if rank(c)>0 and c.get('isrc')
+                        and c['isrc'] not in codes and c['id'] not in ids and recording(c) not in known],
+                       artists,genres,policy,now.date())
+    for c in ordered:
         names = [c['artist']]+c.get('aliases',[])
         keys = {recording(dict(c,artist=a)) for a in names}
         acts = {a.casefold() for a in names}
         if (rank(c)<=0 or acts & used or keys & known or c['id'] in ids
                 or not c.get('isrc') or c['isrc'] in codes): continue
-        picks.append(dict(c,score=round(rank(c),4)))
+        picks.append(dict(c,score=round(c.get("score",rank(c)),4)))
         used.update(acts)
         known.update(keys)
         ids.add(c['id'])
@@ -58,6 +64,7 @@ def discover(tracks, pool, history, events, now, limit=20):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     for key in ('zh','other','pool','history'): p.add_argument(key)
+    p.add_argument('--policy')
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--memory')
     mode.add_argument('--events')
@@ -67,4 +74,4 @@ if __name__=='__main__':
     from listening import enrich
     pool=enrich(read(a.pool),a.memory) if a.memory else read(a.pool)
     print(json.dumps(discover(tracks,pool,read(a.history),
-                              read(a.events) if a.events else [],dt.datetime.utcnow()),ensure_ascii=False))
+                              read(a.events) if a.events else [],dt.datetime.now(),policy=read(a.policy) if a.policy else None),ensure_ascii=False))

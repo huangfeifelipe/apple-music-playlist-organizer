@@ -1,6 +1,7 @@
 """Local Apple Music taste model. Reads exported playlist XML, never audio."""
 import os, tempfile, argparse, collections, datetime as dt, json, math, plistlib
 from pathlib import Path
+from stations import balanced, lang
 
 def load(path):
     with open(path,'rb') as f:
@@ -60,6 +61,9 @@ def select(model, pool, known, blocked, hot=6, prior=()):
         artists[c['artist']]+=1
         if c.get('isrc'): recordings.add(c['isrc'])
     def pick(items,n,kind):
+        if n:
+            target=round(hot*.45) if kind=='热门' else 9
+            items=balanced(items,selected,target)
         n=max(0,n-sum(c['source']==kind for c in selected))
         for cap in (1,2):
             n=take(items,n,kind,cap)
@@ -108,7 +112,7 @@ if __name__=='__main__':
     if a.pool:
         history=json.loads(Path(a.history).read_text()) if a.history else []
         blocked={c['id'] for c in history if (today-dt.date.fromisoformat(c['date'])).days<30}
-        known={recording(dict(artist=t.get('Artist',''),title=t.get('Name',''))) for group in lists.values() for t in group.values()}
+        known=set()  # Scope history to this destination only.
         known.update(recording(c) for c in history if c["id"] in blocked and "title" in c and "artist" in c)
         pool=json.loads(Path(a.pool).read_text())
         from listening import enrich
@@ -123,6 +127,7 @@ if __name__=='__main__':
         codes={c.get('isrc') for c in history if c['id'] in blocked and c.get('isrc')}
         picks=select(model,[c for c in pool if c.get('isrc') not in codes],known,blocked,a.hot,prior)
         output['picks']=picks
+        output['languages']=collections.Counter(map(lang,picks))
         output['ready']=len(picks)==20 and len({c["id"] for c in picks})==20 and sum(c['source']=='热门' for c in picks)==a.hot
         if a.verified:
             actual=json.loads(Path(a.verified).read_text())
