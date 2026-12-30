@@ -6,7 +6,7 @@
 
 抖音 × QQ 音乐 × 网易云音乐　→　Apple Music
 
-[开始使用](#开始使用) · [提建议](https://github.com/huangfeifelipe/apple-music-playlist-organizer/issues/new) · [English](#english)
+[开始使用](#开始使用) · [提建议](https://github.com/huangfeifelipe/apple-music-playlist-organizer/issues/new) · [MIT 开源许可](LICENSE) · [English](#english)
 
 </div>
 
@@ -74,6 +74,10 @@ git clone https://github.com/huangfeifelipe/apple-music-playlist-organizer.git ~
 
 欢迎[提建议或报告问题](https://github.com/huangfeifelipe/apple-music-playlist-organizer/issues/new)。比如，你希望加哪个榜单？哪首歌匹配到了翻唱版？附上歌名、歌手和 Apple Music 所在地区就很有帮助。公开留言前请遮住账号和私人歌单信息。
 
+## 开源许可
+
+本项目的代码和文档采用 [MIT 许可证](LICENSE)。欢迎使用、修改、分享和商用。复制或分发本软件或其实质部分时，请保留版权声明和许可声明。音乐、专辑封面和第三方平台内容的权利仍归各自权利人。使用时请自行登录和授权，不要把账号凭据或听歌记录提交到仓库。
+
 ## English
 
 <details>
@@ -88,5 +92,7 @@ Every Monday, two local Codex tasks refresh **本周热歌** with 20 tracks from
 Run the install command above, restart Codex, sign in to Apple Music and prepare the three playlists. Schedule [cleanup](automations/cleanup.toml) for Mondays at 00:00 and [weekly refresh](automations/weekly.toml) at 00:01 local time in Codex. Keep the device available and signed in. If refresh fails after cleanup, rerun the second task. Starring this repository does not activate automation.
 
 [Suggest a chart or report a mismatch](https://github.com/huangfeifelipe/apple-music-playlist-organizer/issues/new)
+
+The code and documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notices with copies or substantial portions of the software. Music, artwork and third-party content are outside this license. Use your own account and keep credentials and listening history private.
 
 </details>
