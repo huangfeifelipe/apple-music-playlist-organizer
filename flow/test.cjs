@@ -738,3 +738,39 @@ for(const reduced of [false,true]){
  assert(!calls.some(c=>['seek','play','toggle','previous','next'].includes(c.action)));
  console.log('PASS • intact per-track art, no duplicate handwriting, quiet unavailable state, explicit lyric popover and Escape');
 }
+{
+ const {window,query:q,click,calls}=make(true,60,true);
+ const receive=window.flowReceive,songs=['alpha','beta'].map(id=>({id,name:id,artist:'Demo',seconds:75}));
+ const now=i=>({song:songs[i],pid:'p',elapsed:15,playing:true});
+ receive({type:'library',rows:[{id:'p',name:'List'}],now:now(0)});
+ assert.equal(q('.fx-online').getAttribute('aria-checked'),'false');
+ click('.fx-online');assert.equal(calls.at(-1).action,'onlineLyrics');
+ receive({type:'onlineLyrics',enabled:true});
+ assert.equal(q('.fx-online').getAttribute('aria-checked'),'true');
+ assert(!calls.some(c=>c.action==='lyrics'));
+ click(center);receive({type:'songs',pid:'p',songs});click('.fx-visual');
+ const first=calls.findLast(c=>c.action==='lyrics');
+ receive({type:'now',now:now(1)});
+ const second=calls.findLast(c=>c.action==='lyrics');
+ assert(first&&second&&first.tid!==second.tid&&calls.some(c=>c.action==='cancelLyrics'));
+ const text='[00:01]Cue A\n[00:14]Cue B\n[00:30]Cue C';
+ receive({...first,type:'lyrics',online:'match',text});
+ assert(q('.fx-lines').hidden);
+ receive({...second,type:'lyrics',online:'match',text});
+ assert.equal(q('.fx-lines [aria-current=true]').textContent,'Cue B');
+ assert.equal(q('.fx-lyric-note').textContent,'LRCLIB');
+ receive({type:'onlineLyrics',enabled:false});
+ receive({...second,type:'lyrics',online:'match',text});
+ assert(q('.fx-lines').hidden);
+ assert(!calls.some(c=>['play','toggle','seek'].includes(c.action)));
+ console.log('PASS • opt-in only, DJ-only lookup, stale online replies, disable and playhead alignment');
+}
+{
+ const {window,click,calls}=make(true,60,true);
+ const receive=window.flowReceive;
+ receive({type:'library',rows:[{id:'p',name:'Demo'}],now:{song:null,pid:'',elapsed:0,playing:false}});
+ click(center);receive({type:'songs',pid:'p',songs:[{id:'a',name:'A',artist:'Demo',seconds:80}]});
+ click('.fx-visual');
+ assert(!calls.some(c=>['play','toggle','seek','lyrics'].includes(c.action)));
+ console.log('PASS • DJ button with an empty queue starts neither playback nor lyrics requests');
+}

@@ -10,6 +10,10 @@
 
 </div>
 
+## [Flow · Mac 播放器](flow/README.md)
+
+在唱片架里逛歌单，点一首歌进入 DJ 模式。可选沉浸单句或分栏歌词。播放由 Mac 的「音乐」负责。Flow 优先使用本机时间轴，开启「联网匹配歌词」后，缺词时才会把歌名与歌手发给 LRCLIB。此选项默认关闭。
+
 ## 场景歌单与每日推荐
 
 晚八点 · 伤感 R&B、自习室 · 白噪音、力量训练、一路有歌。按本地日历刷新，同一首歌可以出现在不同歌单中。旧版用户请先核对链接并在原单改名，同步修改已有定时任务。
@@ -79,6 +83,8 @@ git clone https://github.com/huangfeifelipe/apple-music-playlist-organizer.git ~
 本项目的代码和文档采用 [MIT 许可证](LICENSE)。欢迎使用、修改、分享和商用。复制或分发本软件或其实质部分时，请保留版权声明和许可声明。音乐、专辑封面和第三方平台内容的权利仍归各自权利人。使用时请自行登录和授权，不要把账号凭据或听歌记录提交到仓库。
 
 ## English
+
+[Flow for macOS](flow/README.md) adds an album shelf and a DJ view with timed lyrics. Apple Music handles playback. Optional online lookup is off by default. When enabled, Flow sends the title and artist to LRCLIB only when local timing is unavailable in DJ mode.
 
 <details>
 <summary><strong>Weekly Picks for Apple Music · Why I built it and how to start</strong></summary>

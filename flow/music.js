@@ -3,6 +3,9 @@ function initMusic(){
     let ready=false,pending=false,gapUntil=0;
     const auto=q('.fx-auto'),folder=q('.fx-folder'),forget=q('.fx-forget-folder');
     auto.hidden=folder.hidden=false;
+    const online=q('.fx-online');
+    online.hidden=false;
+    online.onclick=()=>send('onlineLyrics',{enabled:online.getAttribute('aria-checked')!=='true'});
     auto.onclick=()=>{
       const enabled=auto.getAttribute('aria-checked')!=='true';
       auto.setAttribute('aria-checked',String(enabled));send('continuation',{enabled})
@@ -24,6 +27,12 @@ function initMusic(){
     }
     window.flowRefresh=()=>{if(ready)connect()};
     window.flowReceive=ev=>{
+      if(ev.type==='onlineLyrics'){
+        online.setAttribute('aria-checked',String(!!ev.enabled));
+        lyrics.networkChanged();
+        notice(ev.enabled?'已开启 · 缺歌词时向 LRCLIB 查询歌名和歌手':'联网匹配已关闭');
+        return
+      }
       if(ev.type==='blocked'){notice(ev.message);return}
       if(ev.type==='folder'){
         folderState(ev.enabled);lyrics.reload();
@@ -45,6 +54,7 @@ function initMusic(){
         warn(ev.message,ev.retry);return
       }
       if(ev.type==='library'){
+        online.setAttribute('aria-checked',String(!!ev.onlineLyrics));
         msg.hidden=true;ready=true;pending=false;now=ev.now;folderState(ev.folder);impact.setStrength(ev.level);lyrics.setSplit(!!ev.split);
         showSongs(false);showGrid(false);showMenu(false);syncTransport(ev.now.modes);
         const rows=ev.rows.map((r,i)=>({...r,tone:['#1f657a','#76486b','#7b402f','#4b6397','#387a63'][i%5]}));

@@ -14,6 +14,8 @@ if [[ -f test_auto_lyrics.m ]]; then
   xcrun clang -fobjc-arc -mmacosx-version-min=13 -Wall -Wextra -Wno-unused-parameter -framework Foundation test_auto_lyrics.m -o "$staging/auto"
   "$staging/auto"
 fi
+xcrun clang -fobjc-arc -mmacosx-version-min=13 -Wall -Wextra -Wno-unused-parameter -framework Foundation test_lrclib.m -o "$staging/lyrics"
+"$staging/lyrics"
 xcrun clang test_bass.c -o "$meterTest"
 "$meterTest"
 dst="$staging/Flow.app"

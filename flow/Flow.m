@@ -2,6 +2,7 @@
 #import "Pulse.h"
 #import "Sequence.h"
 #import "LyricLibrary.h"
+#import "FlowLRCLIB.h"
 #import <UniformTypeIdentifiers/UTType.h>
 #import <UniformTypeIdentifiers/UTCoreTypes.h>
 #import <WebKit/WebKit.h>
@@ -60,6 +61,7 @@ static NSString *thumbnail(SBObject *track){
 @property(strong) NSString *lastID;
 @property(strong) dispatch_queue_t worker,readers;
 @property(strong) LyricLibrary *lyrics;
+@property(strong) FlowLRCLIB *onlineLyrics;
 @property(atomic) NSUInteger lyricTicket;
 @property NSInteger failure;
 @property(strong) FlowSequence *sequence;
@@ -76,6 +78,7 @@ static NSString *thumbnail(SBObject *track){
     self.lyrics=[LyricLibrary new];
     self.readers=dispatch_queue_create("local.flow.lyrics",dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,QOS_CLASS_UTILITY,0));
     self.worker=dispatch_queue_create("local.flow.music",DISPATCH_QUEUE_SERIAL);
+    self.onlineLyrics=[[FlowLRCLIB alloc] initWithQueue:self.readers];
     WKWebViewConfiguration *config=[WKWebViewConfiguration new];
     config.websiteDataStore=[WKWebsiteDataStore nonPersistentDataStore];
     [config.userContentController addScriptMessageHandler:self name:@"flow"];
@@ -298,7 +301,7 @@ static NSString *thumbnail(SBObject *track){
     }
     if(!rows.count){[self warn:@"未读到个人歌单，请检查「音乐」资料库是否已加载。" retry:YES];return;}
     NSNumber *level=[NSUserDefaults.standardUserDefaults objectForKey:@"visualStrength"]?:@75;
-    [self emit:@{@"type":@"library",@"level":level,@"split":@([NSUserDefaults.standardUserDefaults boolForKey:@"splitLyrics"]),@"now":now,@"rows":rows,@"folder":@([LyricLibrary selected]!=nil)}];
+    [self emit:@{@"type":@"library",@"level":level,@"onlineLyrics":@([NSUserDefaults.standardUserDefaults boolForKey:@"onlineLyrics"]),@"split":@([NSUserDefaults.standardUserDefaults boolForKey:@"splitLyrics"]),@"now":now,@"rows":rows,@"folder":@([LyricLibrary selected]!=nil)}];
 }
 - (void)listSongs:(SBObject *)pl pid:(NSString *)pid {
     SBElementArray *tracks=[pl elementArrayWithCode:'cTrk'];
@@ -321,6 +324,7 @@ static NSString *thumbnail(SBObject *track){
 }
 - (void)changeFolder:(NSURL *)path {
     self.lyricTicket++;
+    [self.onlineLyrics cancel];
     BOOL ok=[LyricLibrary choose:path];
     dispatch_async(self.readers,^{ self.lyrics.index=nil; });
     [self emit:@{@"type":@"folder",@"enabled":@([LyricLibrary selected]!=nil),@"error":@(!ok)}];
@@ -341,6 +345,7 @@ static NSString *thumbnail(SBObject *track){
     NSString *text=@"",*title=@"",*artist=@"",*album=@"";
     double length=0;
     NSUInteger ticket=++self.lyricTicket;
+    [self.onlineLyrics cancel];
     @try{
         SBObject *track=[self.music propertyWithCode:'pTrk'];
         if([identifier(track) isEqual:tid]){
@@ -362,7 +367,21 @@ static NSString *thumbnail(SBObject *track){
                     else if([NSUserDefaults.standardUserDefaults dataForKey:lyricKey])reply[@"unavailable"]=@YES;
                 }
             }@catch(NSException *exc){reply[@"unavailable"]=@YES;}
-            if(ticket==self.lyricTicket)[self emit:reply];
+            if(ticket!=self.lyricTicket)return;
+            if(!timedForDuration(reply[@"text"],length)){
+                reply[@"text"]=@"";
+                if(title.length&&artist.length&&[NSUserDefaults.standardUserDefaults boolForKey:@"onlineLyrics"]){
+                    [self.onlineLyrics lookupTitle:title artist:artist album:album duration:length
+                        current:^BOOL{return ticket==self.lyricTicket;}
+                        completion:^(NSDictionary *fields){
+                            if(ticket!=self.lyricTicket)return;
+                            [reply addEntriesFromDictionary:fields];
+                            [self emit:reply];
+                        }];
+                    return;
+                }
+            }
+            [self emit:reply];
         }
     });
 }
@@ -390,6 +409,17 @@ static NSString *thumbnail(SBObject *track){
 }
 - (void)handle:(NSDictionary *)req {
     NSString *action=stringValue(req[@"action"]);
+    if([action isEqual:@"cancelLyrics"]||[action isEqual:@"onlineLyrics"]||[action isEqual:@"connect"]){
+        self.lyricTicket++;
+        [self.onlineLyrics cancel];
+        if([action isEqual:@"cancelLyrics"])return;
+        if([action isEqual:@"onlineLyrics"]){
+            BOOL on=[req[@"enabled"] isEqual:@YES];
+            [NSUserDefaults.standardUserDefaults setBool:on forKey:@"onlineLyrics"];
+            [self emit:@{@"type":@"onlineLyrics",@"enabled":@(on)}];
+            return;
+        }
+    }
     if([@[@"connect",@"play",@"toggle",@"next",@"previous",@"seek",@"continuation"] containsObject:action])[self cancelCheck];
     if([@[@"toggle",@"next",@"previous",@"seek"] containsObject:action])self.guardUntil=NSDate.timeIntervalSinceReferenceDate+.75;
     if([action isEqual:@"connect"]||([action isEqual:@"play"]&&![req[@"continuation"] boolValue]&&![req[@"manual"] boolValue])){

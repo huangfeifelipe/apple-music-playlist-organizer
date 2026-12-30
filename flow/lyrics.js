@@ -1,4 +1,4 @@
-// Timed local text only. Every request is tied to the currently displayed track.
+// Only timed text. All lookups use a native, track-scoped request.
   const lyrics=(()=>{
     const host=q('.fx-impact'),viewport=q('.fx-lines'),lane=q('.fx-lines div'),file=q('.fx-lyric-file');
     const importButton=q('.fx-import'),caption=q('.fx-lyric-note');
@@ -6,6 +6,9 @@
     const imported=new Map(),switcher=q('.fx-lyric-toggle'),tools=q('.fx-lyrics-tools');
     const layout=q('.fx-layout');
     let enabled=true,cinema=true,panel=false;
+    function cancelOnline(){
+      if(port&&q('.fx-online').getAttribute('aria-checked')==='true')send('cancelLyrics')
+    }
     function setSplit(split){
       cinema=!split;
       root.classList.toggle('is-cinema',cinema);
@@ -57,6 +60,7 @@
       }
       panel=false;enabled=!enabled;
       if(!enabled){
+        cancelOnline();
         request++;follow();drag=null;clearTransition();reflect();
       }else{
         handwriting.stop();
@@ -262,15 +266,19 @@
         if(imported.size>=4)imported.delete(imported.keys().next().value);
         imported.set(ev.tid,ev.text)
       }
-      if(ev.local)handwriting.stop();
+      if(ev.local){handwriting.stop();cancelOnline()}
       if(!imported.has(ev.tid)||ev.local){
         install(ev.text||'');
-
+        if(ev.online==='match'&&lines.length)caption.textContent='LRCLIB';
+        if(!lines.length&&ev.online){
+          caption.textContent=({offline:'歌词服务暂时无法连接',limited:'歌词服务繁忙，稍后再试',ambiguous:'有多个版本，未自动选择',missing:'未找到匹配的同步歌词'})[ev.online]||'未匹配到同步歌词';
+        }
         if(ev.ambiguous&&!lines.length)caption.textContent='多个版本，请选择';
         if(ev.unavailable&&!lines.length)caption.textContent='请重选歌词文件夹'
       }
     }
     function close(){
+      if(song)cancelOnline();
       request++;song=null;panel=false;lines=[];cursor=-2;center=-1;latest=0;
       clearTimeout(delay);drag=null;stamp=0;manual=null;remainder=0;previousWheel=-Infinity;clearTransition();
       host.classList.remove('reading','sample-lyrics');pick.hidden=apple.hidden=followKey.hidden=true;
@@ -281,6 +289,12 @@
     function start(t){
       close();song=t;reflect();
       if(enabled)reload()
+    }
+    function networkChanged(){
+      if(!song)return;
+      if(!enabled){lines=[];center=-1;cursor=-2;return}
+      const t=song;
+      close();song=t;reflect();reload()
     }
     function reload(){
       if(!song)return;
@@ -307,7 +321,7 @@
     setSplit(false);
     if(!port)try{setSplit(localStorage.getItem('flow.split')==='1')}catch{}
     reflect();
-    return {start,receive,reload,reflect,setSplit,flip,dismiss,ignoreTap:ts=>{stamp=ts+400;drag=null},clock:update,close,follow,wheel,browse,seek(sec){
+    return {start,receive,reload,networkChanged,reflect,setSplit,flip,dismiss,ignoreTap:ts=>{stamp=ts+400;drag=null},clock:update,close,follow,wheel,browse,seek(sec){
       if(lines.length)handwriting.stop();
       update(sec);if(manual!==null)follow()
     }}

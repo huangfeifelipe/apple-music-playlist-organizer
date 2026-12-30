@@ -374,7 +374,7 @@
       strip.hidden=reduce;label();scheduleImpact()
     }
     control.hidden=false;
-    control.onclick=()=>active?close():now.song?show(now.song):choose(index());
+    control.onclick=()=>active?close():now.song?show(now.song):notice('请先选择歌曲');
     canvas.addEventListener('webglcontextlost',e=>{
       e.preventDefault();engine={load(){},draw(){}};
       stage.classList.add('still-art');photo(canvas,src)
